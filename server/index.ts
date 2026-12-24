@@ -186,6 +186,16 @@ app.use((req, res, next) => {
   if (req.method === 'OPTIONS') return res.sendStatus(204);
   next();
 });
+/** Open https://YOUR-SITE/api/health to see whether the server and database are reachable. */
+app.get('/api/health', async (_req, res) => {
+  try {
+    await pool.query('select 1');
+    res.json({ ok: true, db: true });
+  } catch (e) {
+    res.status(500).json({ ok: false, db: false, error: (e as Error).message });
+  }
+});
+
 app.use('/api/messages', express.json({ limit: '40mb' }));
 app.use(express.json({ limit: '100kb' }));
 
