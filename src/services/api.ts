@@ -25,6 +25,9 @@ export const tokenStore = {
   },
 };
 
+/** Set VITE_API_URL only when the API lives on a different domain than the website. */
+const BASE = ((import.meta.env.VITE_API_URL as string | undefined) ?? '').replace(/\/$/, '');
+
 export class ApiError extends Error {
   status: number;
   constructor(message: string, status: number) {
@@ -37,7 +40,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   const token = tokenStore.get();
   let res: Response;
   try {
-    res = await fetch(path, {
+    res = await fetch(BASE + path, {
       method: init.method ?? (init.body ? 'POST' : 'GET'),
       headers: {
         'Content-Type': 'application/json',
@@ -49,6 +52,12 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
     throw new ApiError('Cannot reach the server. Check your connection.', 0);
   }
   const data = (await res.json().catch(() => ({}))) as T & { error?: string };
-  if (!res.ok) throw new ApiError(data.error ?? 'Something went wrong.', res.status);
+  if (!res.ok) throw new ApiError(
+      data.error ??
+        (res.status === 404 || res.status === 405 || res.status >= 500
+          ? 'The HyApp server is not reachable right now. Please try again shortly.'
+          : 'Something went wrong.'),
+      res.status,
+    );
   return data;
 }

@@ -10,7 +10,7 @@ if (!DATABASE_URL) throw new Error('DATABASE_URL is missing in .env');
 const pool = new pg.Pool({
   connectionString: DATABASE_URL,
   ssl: { rejectUnauthorized: false },
-  max: 5,
+  max: process.env.VERCEL ? 3 : 5,
   idleTimeoutMillis: 30_000,
 });
 
@@ -170,6 +170,22 @@ async function purgeExpired() {
 
 /* ---------------------------------- app ------------------------------------ */
 const app = express();
+
+// Optional CORS: set CLIENT_ORIGIN (comma separated) when the website is hosted on a different
+// domain than this API. Not needed when both live on one Vercel project (same origin).
+const ORIGINS = (process.env.CLIENT_ORIGIN ?? '').split(',').map((o) => o.trim().replace(/\/$/, '')).filter(Boolean);
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+    res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
+    res.setHeader('Access-Control-Max-Age', '86400');
+  }
+  if (req.method === 'OPTIONS') return res.sendStatus(204);
+  next();
+});
 app.use('/api/messages', express.json({ limit: '40mb' }));
 app.use(express.json({ limit: '100kb' }));
 
@@ -683,9 +699,21 @@ app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => {
   res.status(500).json({ error: 'Server error. Please try again.' });
 });
 
-seedAdmin()
-  .catch((e) => console.error('Seed failed:', e.message))
-  .finally(() => {
+/** Resolves once the admin account is seeded. Serverless handlers await it on cold start. */
+export const ready: Promise<void> = seedAdmin().catch((e) => console.error('Seed failed:', e.message));
+
+/** Serverless has no timers, so expired chats are purged lazily, at most once an hour. */
+let lastPurge = 0;
+export async function purgeIfDue() {
+  if (Date.now() - lastPurge < 60 * 60 * 1000) return;
+  lastPurge = Date.now();
+  await purgeExpired().catch((e) => console.error('Purge failed:', e.message));
+}
+
+export default app;
+
+if (!process.env.VERCEL) {
+  void ready.finally(() => {
     void purgeExpired().catch((e) => console.error('Purge failed:', e.message));
     setInterval(() => void purgeExpired().catch(() => undefined), 60 * 60 * 1000);
     const server = app.listen(PORT, () => console.log(`HyApp API on http://localhost:${PORT}`));
@@ -697,4 +725,4 @@ seedAdmin()
       throw e;
     });
   });
-
+}

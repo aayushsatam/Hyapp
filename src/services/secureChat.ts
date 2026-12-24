@@ -238,7 +238,9 @@ export async function decryptRow(row: InboxRow): Promise<Payload | null> {
 }
 
 /* ------------------------------- attachments ------------------------------- */
-export const MAX_ATTACHMENT_BYTES = 8 * 1024 * 1024;
+/** Vercel functions accept ~4.5 MB bodies, so set VITE_MAX_ATTACHMENT_MB=3 there. */
+const MAX_MB = Number(import.meta.env.VITE_MAX_ATTACHMENT_MB) || 8;
+export const MAX_ATTACHMENT_BYTES = MAX_MB * 1024 * 1024;
 
 export async function attachmentsToWire(list: Attachment[]): Promise<WireAttachment[]> {
   let total = 0;
@@ -246,7 +248,7 @@ export async function attachmentsToWire(list: Attachment[]): Promise<WireAttachm
   for (const a of list) {
     const buf = await (await fetch(a.url)).arrayBuffer();
     total += buf.byteLength;
-    if (total > MAX_ATTACHMENT_BYTES) throw new Error('Attachments are limited to 8 MB per message.');
+    if (total > MAX_ATTACHMENT_BYTES) throw new Error(`Attachments are limited to ${MAX_MB} MB per message.`);
     out.push({
       name: a.name,
       size: a.size,
