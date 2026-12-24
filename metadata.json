@@ -1,0 +1,6 @@
+{
+  "name": "HyApp — Enterprise Communication",
+  "description": "Private enterprise messaging, group collaboration, file sharing, and employee directory workspace.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

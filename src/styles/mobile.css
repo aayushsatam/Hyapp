@@ -1,0 +1,147 @@
+/* Mobile & Tablet dedicated styles for HyApp with frosted glass transparency */
+.cf-mobile-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top, 0px);
+  position: relative;
+  /* Deeper teal backdrop with a faint grid and glow, mobile only */
+  background-color: #5CB4C2;
+  background-image:
+    radial-gradient(420px circle at 0% 0%, rgba(235, 255, 250, 0.55), transparent 62%),
+    radial-gradient(520px circle at 100% 100%, rgba(8, 96, 122, 0.55), transparent 64%),
+    radial-gradient(300px circle at 80% 20%, rgba(120, 235, 225, 0.35), transparent 66%),
+    linear-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.09) 1px, transparent 1px),
+    linear-gradient(160deg, #86D4D5 0%, #5DB6C4 48%, #3A8CA6 100%);
+  background-size: auto, auto, auto, 44px 44px, 44px 44px, auto;
+}
+
+.cf-mobile-header {
+  min-height: 56px;
+  background: var(--cf-surface-glass-strong);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border-bottom: 1px solid var(--cf-border);
+}
+
+.cf-mobile-bottom-nav {
+  /* Floating liquid-glass dock */
+  position: relative;
+  border-radius: 30px;
+  padding: 6px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(236, 251, 252, 0.85));
+  backdrop-filter: blur(18px) saturate(190%) brightness(1.04);
+  -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(1.04);
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.95),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.4),
+    0 14px 34px -10px rgba(5, 70, 85, 0.38),
+    0 2px 6px rgba(5, 70, 85, 0.1);
+}
+
+.cf-mobile-bubble-in {
+  background: #ffffff;
+  color: #0F3A44;
+  border-radius: 17px 17px 17px 5px;
+  box-shadow: 0 2px 6px -1px rgba(6, 70, 85, 0.22), 0 0 0 1px rgba(6, 98, 116, 0.08);
+}
+
+.cf-mobile-bubble-out {
+  --cf-text-muted: rgba(255, 255, 255, 0.78);
+  --cf-primary: #CFF6FF;
+  background: linear-gradient(135deg, #07869C 0%, #0AA3BE 100%);
+  color: #ffffff;
+  border-radius: 17px 17px 5px 17px;
+  box-shadow: 0 3px 8px -2px rgba(5, 80, 96, 0.4);
+}
+
+.dark .cf-mobile-bubble-in {
+  background: #11414D;
+  color: #E6FAFD;
+}
+
+.cf-mobile-composer {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 8px);
+  background: var(--cf-surface-glass-strong);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  border-top: 1px solid var(--cf-border);
+}
+
+.cf-mobile-sheet-enter {
+  animation: cfSheetUp 280ms var(--cf-ease-spring) both;
+}
+
+@keyframes cfSheetUp {
+  from {
+    transform: translateY(36px) scale(0.98);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes cfSlideInRight {
+  from {
+    transform: translateX(28px);
+    opacity: 0.2;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.cf-mobile-slide-in {
+  animation: cfSlideInRight 260ms var(--cf-ease-smooth) both;
+}
+
+/* Chat list rendered through AnimatedList: the swipe row is the tile. */
+.cf-chat-anim .animated-list__viewport {
+  padding: 4px 12px 0;
+}
+.cf-chat-anim .animated-list__track {
+  padding-bottom: 104px;
+}
+.cf-chat-anim .animated-list__item {
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  filter: none !important;
+  overflow: visible;
+}
+.cf-chat-anim .animated-list__rim {
+  display: none;
+}
+
+/* Mobile: glass panels sit on a darker backdrop, keep them near-solid for legibility */
+.cf-mobile-shell .cf-glass-soft {
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 12px 28px -12px rgba(3, 60, 75, 0.55);
+}
+
+/* Mobile legibility: background stays as is, everything on top gets more solid + higher contrast */
+.cf-mobile-shell {
+  --cf-surface: rgba(255, 255, 255, 0.96);
+  --cf-surface-glass: rgba(255, 255, 255, 0.94);
+  --cf-surface-glass-strong: rgba(255, 255, 255, 0.97);
+  --cf-surface-glass-soft: rgba(255, 255, 255, 0.94);
+  --cf-lavender: #D9F2F6;
+  --cf-text: #0A2E38;
+  --cf-text-muted: #2E5764;
+  --cf-border: rgba(6, 98, 116, 0.18);
+  --cf-border-glass: rgba(255, 255, 255, 0.95);
+}
+.cf-mobile-shell .cf-glass,
+.cf-mobile-shell .cf-glass-strong,
+.cf-mobile-shell .cf-glass-soft {
+  box-shadow: 0 12px 28px -12px rgba(3, 60, 75, 0.55);
+}
+/* section captions inside cards were pale teal on glass */
+.cf-mobile-shell [class*="tracking-wider"] { color: #05505F; }
