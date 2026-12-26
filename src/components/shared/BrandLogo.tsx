@@ -19,23 +19,14 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
   return (
     <div className={`inline-flex items-center gap-2.5 select-none ${className}`}>
-      <div
-        className="relative flex items-center justify-center shrink-0 overflow-hidden shadow-[0_8px_18px_-6px_rgba(11,169,196,0.6)]"
-        style={{
-          width: iconDim,
-          height: iconDim,
-          borderRadius: iconDim * 0.3,
-          background: 'linear-gradient(150deg, #04323B 0%, #0A8FA8 55%, #18DDF2 100%)',
-        }}
+      <img
+        src="/logo-mark.png"
+        alt=""
         aria-hidden="true"
-      >
-        <img
-          src="/logo-mark.png"
-          alt=""
-          draggable={false}
-          style={{ width: iconDim * 0.74, height: iconDim * 0.74 }}
-        />
-      </div>
+        draggable={false}
+        className="shrink-0 shadow-[0_8px_18px_-6px_rgba(59,100,240,0.55)]"
+        style={{ width: iconDim, height: iconDim, borderRadius: iconDim * 0.23 }}
+      />
       {showText && (
         <span
           className={`font-display font-extrabold tracking-tight whitespace-nowrap leading-none ${textClass}`}
