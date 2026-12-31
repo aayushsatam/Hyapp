@@ -342,8 +342,8 @@ export const AuthFlow: React.FC = () => {
   );
 
   return (
-    <div className="min-h-screen relative overflow-hidden bg-[var(--cf-bg)] flex items-center justify-center p-4 sm:p-8">
-      <div className="relative z-10 w-full max-w-5xl rounded-[32px] cf-glass-strong overflow-hidden grid grid-cols-1 lg:grid-cols-12 items-stretch lg:h-[590px] lg:max-h-[calc(100vh-48px)] lg:grid-rows-1 cf-scale-pop">
+    <div className="h-[100dvh] lg:h-auto lg:min-h-screen relative overflow-hidden bg-[var(--cf-bg)] flex items-center justify-center lg:p-8">
+      <div className="relative z-10 w-full max-w-5xl h-full rounded-none lg:rounded-[32px] cf-glass-strong overflow-hidden grid grid-cols-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-12 items-stretch lg:h-[590px] lg:max-h-[calc(100vh-48px)] lg:grid-rows-1 cf-scale-pop">
         {/* Left visual panel: artwork covers the whole panel edge to edge */}
         <div className="hidden lg:block lg:col-span-5 relative overflow-hidden min-h-0">
           <img
@@ -358,8 +358,8 @@ export const AuthFlow: React.FC = () => {
         </div>
 
         {/* Right interactive auth card */}
-        <div className="lg:col-span-7 p-6 sm:p-10 lg:px-12 lg:py-10 flex flex-col min-h-[560px] lg:min-h-0 lg:overflow-y-auto cf-scroll">
-          <div className="lg:hidden mb-8">
+        <div className="lg:col-span-7 px-6 sm:px-10 pt-[max(env(safe-area-inset-top,0px),20px)] pb-[max(env(safe-area-inset-bottom,0px),20px)] lg:px-12 lg:py-10 flex flex-col min-h-0 overflow-x-hidden overflow-y-auto cf-scroll">
+          <div className="lg:hidden mb-6">
             <BrandLogo size="md" />
           </div>
 
@@ -389,7 +389,7 @@ export const AuthFlow: React.FC = () => {
                 className="flex-1 flex flex-col"
               >
           {step === 'welcome' && (
-            <div key="welcome" className="flex-1 flex flex-col justify-between gap-10 max-w-md mx-auto w-full">
+            <div key="welcome" className="flex-1 flex flex-col justify-between gap-6 lg:gap-10 max-w-md mx-auto w-full">
               <div>
                 <h1 className="font-display text-4xl sm:text-[50px] leading-[1.04] font-extrabold tracking-tight text-[var(--cf-text)]">
                   Your workplace.

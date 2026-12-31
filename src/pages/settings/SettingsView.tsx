@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import { AVATAR_PRESETS } from '../../data/avatarPresets';
 import { api } from '../../services/api';
 import React, { useRef, useState } from 'react';
+import { useBackLayer } from '../../hooks/useBackLayer';
 import {
   Bell,
   BellRing,
@@ -203,6 +204,7 @@ export const SettingsView: React.FC<{ compact?: boolean }> = ({ compact = false 
 
   const [activeTab, setActiveTab] = useState<SettingsTab>('account');
   const [mobileOpen, setMobileOpen] = useState(false);
+  useBackLayer(compact && mobileOpen, () => setMobileOpen(false));
   const [name, setName] = useState(auth.user?.name ?? '');
   const [department, setDepartment] = useState(auth.user?.department ?? 'Product');
   const [designation, setDesignation] = useState(auth.user?.designation ?? '');

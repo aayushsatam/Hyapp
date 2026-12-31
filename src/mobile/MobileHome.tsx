@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import '../styles/mobile.css';
 import { SettingsView } from '../pages/settings/SettingsView';
 import { useApp } from '../store/AppContext';
+import { useBackLayer } from '../hooks/useBackLayer';
 import { MobileChatList } from './MobileChatList';
 import { MobileChatWindow } from './MobileChatWindow';
 import { MobileContactsView } from './MobileContactsView';
@@ -14,6 +15,11 @@ export const MobileHome: React.FC = () => {
   const [tab, setTab] = useState<MobileTab>('chats');
   const [openConvId, setOpenConvId] = useState<string | null>(null);
   const [showProfile, setShowProfile] = useState(false);
+
+  // Android's back button walks out one screen at a time.
+  useBackLayer(tab !== 'chats', () => setTab('chats'));
+  useBackLayer(openConvId !== null, () => setOpenConvId(null));
+  useBackLayer(showProfile, () => setShowProfile(false));
 
   const handleOpenChat = (id: string) => {
     selectConversation(id);

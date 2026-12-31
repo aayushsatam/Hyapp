@@ -249,6 +249,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     safeWrite(STORAGE_KEYS.employees, employees);
   }, [employees]);
 
+  // Opening the app renews the session, so regular users are not asked to sign in again.
+  useEffect(() => {
+    if (!auth.isAuthenticated || auth.user?.isAdmin) return undefined;
+    const renew = () => {
+      if (document.hidden) return;
+      api<{ token?: string }>('/api/me')
+        .then((r) => {
+          if (r.token && tokenStore.get()) tokenStore.set(r.token);
+        })
+        .catch(() => undefined); // an expired session is handled by the directory sync
+    };
+    renew();
+    document.addEventListener('visibilitychange', renew);
+    return () => document.removeEventListener('visibilitychange', renew);
+  }, [auth.isAuthenticated, auth.user?.isAdmin]);
+
   // Contacts are read live from the database and kept in sync while the app is open.
   useEffect(() => {
     if (!auth.isAuthenticated || auth.user?.isAdmin) return undefined;

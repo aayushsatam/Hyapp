@@ -21,7 +21,9 @@ process.on('uncaughtException', (e) => console.error('Uncaught exception:', e));
 
 // Session secret is derived from the DB credentials so no extra secret is required.
 const SECRET = process.env.SESSION_SECRET ?? crypto.createHash('sha256').update(DATABASE_URL).digest('hex');
-const SESSION_MS = 12 * 60 * 60 * 1000;
+/** People stay signed in; the window restarts each time they open the app. Suspending an account ends it at once. */
+const SESSION_MS = 90 * 24 * 60 * 60 * 1000;
+const ADMIN_SESSION_MS = 12 * 60 * 60 * 1000;
 /** Chats and files are deleted this many days after they were sent. */
 const RETENTION_DAYS = 7;
 
@@ -30,7 +32,7 @@ const b64 = (s: string) => Buffer.from(s).toString('base64url');
 const sign = (body: string) => crypto.createHmac('sha256', SECRET).update(body).digest('base64url');
 
 function issueToken(accountId: string, isAdmin: boolean) {
-  const body = b64(JSON.stringify({ id: accountId, admin: isAdmin, exp: Date.now() + SESSION_MS }));
+  const body = b64(JSON.stringify({ id: accountId, admin: isAdmin, exp: Date.now() + (isAdmin ? ADMIN_SESSION_MS : SESSION_MS) }));
   return `${body}.${sign(body)}`;
 }
 
@@ -316,7 +318,8 @@ app.get(
   '/api/me',
   guard(async (req, res) => {
     const r = await pool.query('select * from hc_accounts where id=$1', [req.auth!.id]);
-    res.json({ account: publicAccount(r.rows[0]) });
+    const { id, admin } = req.auth!;
+    res.json({ account: publicAccount(r.rows[0]), token: admin ? undefined : issueToken(id, false) });
   }),
 );
 
