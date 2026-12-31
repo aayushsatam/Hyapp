@@ -260,9 +260,9 @@ export const SettingsView: React.FC<{ compact?: boolean }> = ({ compact = false 
               key={t.id}
               type="button"
               onClick={() => { setActiveTab(t.id); setMobileOpen(true); }}
-              className="w-full flex items-center gap-4 px-4 py-4 text-left active:bg-[var(--cf-lavender)] transition-colors"
+              className="w-full flex items-center gap-3.5 px-4 py-3 text-left active:bg-[var(--cf-lavender)] transition-colors"
             >
-              <span className="w-11 h-11 rounded-[14px] bg-gradient-to-br from-[#0A8FA8] to-[#056274] text-white flex items-center justify-center shrink-0">
+              <span className="w-10 h-10 rounded-[13px] bg-gradient-to-br from-[#0A8FA8] to-[#056274] text-white flex items-center justify-center shrink-0">
                 <Icon className="w-5 h-5" />
               </span>
               <span className="min-w-0 flex-1">
@@ -582,11 +582,11 @@ export const SettingsView: React.FC<{ compact?: boolean }> = ({ compact = false 
                     </span>
                     <div>
                       <h3 className="font-display text-lg font-extrabold">
-                        {e2ee ? 'End-to-end encrypted' : encStatus.label}
+                        {e2ee ? 'Encrypted' : encStatus.label}
                       </h3>
                       <p className="text-sm text-white/85 mt-1 leading-relaxed">
                         {e2ee
-                          ? 'Messages and files are encrypted on your device before they leave it. The server and the admin only ever see unreadable data.'
+                          ? 'Messages and files are encrypted on your device before they are sent, and open on any device you sign in to. Files are deleted after 7 days.'
                           : encStatus.description}
                       </p>
                       <p className="text-[11px] font-mono-num text-white/80 mt-3 px-3 py-1 rounded-full bg-white/15 inline-block">

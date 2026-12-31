@@ -4,7 +4,6 @@
  */
 import { api } from './api';
 import {
-  type KeyBackup,
   type PublicJwk,
   b64,
   decryptJson,
@@ -14,8 +13,6 @@ import {
   generateIdentity,
   importPrivate,
   publicFromPrivate,
-  unwrapBackup,
-  wrapBackup,
 } from './e2eeCore';
 import type { Attachment, FileCategory } from '../types';
 
@@ -48,7 +45,6 @@ async function idb<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRe
 
 const loadStored = (id: string) => idb<StoredIdentity | undefined>('readonly', (s) => s.get(id));
 const saveStored = (id: string, v: StoredIdentity) => idb('readwrite', (s) => s.put(v, id));
-export const forgetKeys = (id: string) => idb('readwrite', (s) => s.delete(id));
 
 /* --------------------------------- session -------------------------------- */
 let me: { id: string; priv: CryptoKey; pub: PublicJwk } | null = null;
@@ -63,70 +59,68 @@ export function lock() {
   shared.clear();
 }
 
-async function install(accountId: string, privJwk: JsonWebKey) {
-  const priv = await importPrivate(privJwk);
-  const pub = publicFromPrivate(privJwk);
-  await saveStored(accountId, { priv, pub });
-  me = { id: accountId, priv, pub };
-  shared.clear();
-}
-
-export type KeyState =
-  | 'loading'
-  | 'ready'
-  | 'needs-setup' // first time ever: create identity (+ optional recovery passphrase)
-  | 'needs-restore' // identity exists on the server, not on this device
-  | 'error';
+export type KeyState = 'loading' | 'ready' | 'error';
 
 interface ServerKeys {
   publicKey: PublicJwk | null;
-  backup: KeyBackup | null;
+  privateKey: JsonWebKey | null;
 }
-
-let lastServer: ServerKeys = { publicKey: null, backup: null };
-export const hasBackup = () => !!lastServer.backup;
 
 const samePub = (a: PublicJwk | null, b: PublicJwk | null) => !!a && !!b && a.x === b.x && a.y === b.y;
 
-/** Decide what the user needs to do. Silent when this device already holds the right key. */
+/** Use the account's key on this device, carrying over anything only an older local key could read. */
+async function adopt(accountId: string, privJwk: JsonWebKey, old?: StoredIdentity) {
+  const priv = await importPrivate(privJwk);
+  const pub = publicFromPrivate(privJwk);
+  me = { id: accountId, priv, pub };
+  shared.clear();
+  if (old && !samePub(old.pub, pub)) await rewrapHistory(old);
+  await saveStored(accountId, { priv, pub });
+}
+
+async function rewrapHistory(old: StoredIdentity) {
+  let after = 0;
+  for (;;) {
+    const rows = await fetchInbox(after);
+    if (!rows.length) return;
+    for (const row of rows) {
+      let payload: Payload;
+      try {
+        const oldKey = await deriveShared(old.priv, row.senderPub, [me!.id, row.senderId]);
+        payload = await decryptJson<Payload>(oldKey, row.ciphertext, row.iv, `${row.senderId}>${me!.id}`);
+      } catch {
+        continue; // not readable with the old key
+      }
+      const key = await deriveShared(me!.priv, me!.pub, [me!.id, row.senderId]);
+      const e = await encryptJson(key, payload, `${row.senderId}>${me!.id}`);
+      await api(`/api/messages/${row.seq}`, { method: 'PUT', body: { senderPub: me!.pub, ...e } });
+    }
+    after = rows[rows.length - 1].seq;
+  }
+}
+
+/** Signing in is all it takes: the account's key comes with it, on any device. */
 export async function bootstrap(accountId: string): Promise<KeyState> {
   const server = await api<ServerKeys>('/api/keys/me');
-  lastServer = server;
   const local = await loadStored(accountId).catch(() => undefined);
 
-  if (local && (!server.publicKey || samePub(local.pub, server.publicKey))) {
-    if (!server.publicKey) await api('/api/keys', { method: 'PUT', body: { publicKey: local.pub } });
+  if (server.privateKey) {
+    await adopt(accountId, server.privateKey, local);
+    return 'ready';
+  }
+  // Accounts from before this change get their key replaced once, by the deployed site only:
+  // a development copy shares the database and must not change what the live site relies on.
+  if (server.publicKey && !import.meta.env.PROD) {
+    if (!local || !samePub(local.pub, server.publicKey)) throw new Error('Open the live site once to update this account.');
     me = { id: accountId, priv: local.priv, pub: local.pub };
     shared.clear();
     return 'ready';
   }
-  // Another device replaced the identity, or nothing is stored here.
-  if (local) await forgetKeys(accountId).catch(() => undefined);
-  return server.publicKey ? 'needs-restore' : 'needs-setup';
-}
-
-/** First-time identity. A passphrase makes it recoverable on a new device. */
-export async function createIdentity(accountId: string, passphrase: string | null) {
   const { privJwk, pubJwk } = await generateIdentity();
-  const backup = passphrase ? await wrapBackup(privJwk, passphrase) : undefined;
-  await api('/api/keys', { method: 'PUT', body: { publicKey: pubJwk, backup, resetBackup: !passphrase } });
-  await install(accountId, privJwk);
-  lastServer = { publicKey: pubJwk, backup: backup ?? null };
+  const saved = await api<ServerKeys>('/api/keys/identity', { method: 'PUT', body: { publicKey: pubJwk, privateKey: privJwk } });
+  await adopt(accountId, saved.privateKey!, local);
+  return 'ready';
 }
-
-export async function restoreIdentity(accountId: string, passphrase: string): Promise<boolean> {
-  if (!lastServer.backup) return false;
-  try {
-    const privJwk = await unwrapBackup(lastServer.backup, passphrase);
-    await install(accountId, privJwk);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-/** Give up on the old identity: new keys, old messages stay unreadable. */
-export const startFresh = (accountId: string, passphrase: string | null) => createIdentity(accountId, passphrase);
 
 /* ------------------------------ wire envelope ------------------------------ */
 export interface WireAttachment {
@@ -177,6 +171,8 @@ const sharedKey = (peerId: string, peerPub: PublicJwk) => {
   return p;
 };
 
+const hasFile = (p: Payload) => p.t === 'msg' && !!p.att?.length;
+
 /** Encrypt once per recipient (+ a copy for myself) and upload. */
 export async function sendPayload(
   recipients: Recipient[],
@@ -193,7 +189,7 @@ export async function sendPayload(
       return { recipientId: r.id, ...e };
     }),
   );
-  await api('/api/messages', { body: { senderPub: me.pub, kind: payload.t === 'group' ? 'group' : 'msg', items, pendingFor } });
+  await api('/api/messages', { body: { senderPub: me.pub, kind: payload.t === 'group' ? 'group' : 'msg', items, pendingFor, hasFile: hasFile(payload) } });
 }
 
 export interface InboxRow {
@@ -217,6 +213,7 @@ export async function deliverLater(seq: number, recipient: Recipient, payload: P
       senderPub: me.pub,
       kind: payload.t === 'group' ? 'group' : 'msg',
       items: [{ recipientId: recipient.id, ...e }],
+      hasFile: hasFile(payload),
       fulfil: { seq, recipientId: recipient.id },
     },
   });

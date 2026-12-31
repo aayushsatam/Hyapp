@@ -11,9 +11,9 @@ import { MobileTopBar } from './MobileTopBar';
 import { MobileNavigation, type MobileTab } from './MobileNavigation';
 
 export const MobileHome: React.FC = () => {
-  const { selectConversation } = useApp();
+  // The open chat comes from the app state, so New chat, New group and search open it too.
+  const { selectConversation, activeConversationId: openConvId } = useApp();
   const [tab, setTab] = useState<MobileTab>('chats');
-  const [openConvId, setOpenConvId] = useState<string | null>(null);
   const [showProfile, setShowProfile] = useState(false);
 
   // Android's back button walks out one screen at a time.
@@ -21,9 +21,10 @@ export const MobileHome: React.FC = () => {
   useBackLayer(openConvId !== null, () => setOpenConvId(null));
   useBackLayer(showProfile, () => setShowProfile(false));
 
+  const setOpenConvId = selectConversation;
+
   const handleOpenChat = (id: string) => {
     selectConversation(id);
-    setOpenConvId(id);
     setShowProfile(false);
   };
 

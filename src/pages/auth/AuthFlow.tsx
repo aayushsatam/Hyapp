@@ -444,7 +444,7 @@ export const AuthFlow: React.FC = () => {
                 </SpecularButton>
                 <p className="mt-4 flex items-center justify-center gap-2 text-xs text-[var(--cf-text-muted)]">
                   <ShieldCheck className="w-3.5 h-3.5 text-[var(--cf-primary)] shrink-0" />
-                  Private &amp; end-to-end secure
+                  Private &amp; secure
                 </p>
               </div>
             </div>

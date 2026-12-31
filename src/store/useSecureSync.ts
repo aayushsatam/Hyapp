@@ -6,15 +6,11 @@ import {
   type Recipient,
   attachmentsToWire,
   bootstrap,
-  createIdentity,
   decryptRow,
   deliverLater,
   fetchInbox,
-  hasBackup,
   lock,
-  restoreIdentity,
   sendPayload,
-  startFresh,
   wireToAttachments,
 } from '../services/secureChat';
 import type { Conversation, Employee, Message } from '../types';
@@ -38,7 +34,6 @@ export function useSecureSync(p: Params) {
   const { accountId, enabled, directoryReady } = p;
   const [keyState, setKeyState] = useState<KeyState>('loading');
   const [keyError, setKeyError] = useState('');
-  const [canRestore, setCanRestore] = useState(false);
 
   // Latest values for the long-lived poll loop.
   const live = useRef(p);
@@ -65,7 +60,6 @@ export function useSecureSync(p: Params) {
         try {
           const s = await bootstrap(accountId);
           if (cancelled) return;
-          setCanRestore(hasBackup());
           setKeyState(s);
           return;
         } catch (e) {
@@ -94,50 +88,9 @@ export function useSecureSync(p: Params) {
     for (let i = 0; i < 80 && stateRef.current === 'loading'; i++) {
       await new Promise((r) => window.setTimeout(r, 150));
     }
-    const st = stateRef.current;
-    if (st === 'ready') return;
-    if (st === 'needs-setup' || st === 'needs-restore') {
-      throw new Error('Finish setting up your encryption key first.');
-    }
+    if (stateRef.current === 'ready') return;
     throw new Error('Secure messaging is reconnecting. Try again in a moment.');
   }, []);
-
-  const setup = useCallback(
-    async (passphrase: string | null) => {
-      if (!accountId) return;
-      setKeyError('');
-      try {
-        await createIdentity(accountId, passphrase);
-        setKeyState('ready');
-      } catch (e) {
-        setKeyError((e as Error).message || 'Could not create keys.');
-      }
-    },
-    [accountId],
-  );
-
-  const restore = useCallback(
-    async (passphrase: string) => {
-      if (!accountId) return false;
-      const ok = await restoreIdentity(accountId, passphrase);
-      if (ok) setKeyState('ready');
-      return ok;
-    },
-    [accountId],
-  );
-
-  const fresh = useCallback(
-    async (passphrase: string | null) => {
-      if (!accountId) return;
-      try {
-        await startFresh(accountId, passphrase);
-        setKeyState('ready');
-      } catch (e) {
-        setKeyError((e as Error).message || 'Could not create keys.');
-      }
-    },
-    [accountId],
-  );
 
   /* --------------------------------- sending -------------------------------- */
   const recipientsFor = useCallback(
@@ -233,7 +186,6 @@ export function useSecureSync(p: Params) {
       const unread = new Map<string, number>();
       const adds: Record<string, Message[]> = {};
       const removed = new Set<string>();
-      let undecryptable = 0;
       let advanced = cursor.current;
 
       const findConv = (id: string) => created.find((c) => c.id === id) ?? conversations.find((c) => c.id === id);
@@ -241,7 +193,6 @@ export function useSecureSync(p: Params) {
       for (const row of rows) {
         const body = await decryptRow(row);
         if (!body) {
-          undecryptable++;
           advanced = row.seq;
           continue;
         }
@@ -439,9 +390,6 @@ export function useSecureSync(p: Params) {
           return next;
         });
       }
-      if (undecryptable && initial) {
-        pushToast(`${undecryptable} older message${undecryptable > 1 ? 's' : ''} cannot be decrypted on this device.`, 'info');
-      }
       cursor.current = advanced;
     };
 
@@ -510,5 +458,5 @@ export function useSecureSync(p: Params) {
     setKeyState('loading');
   }, []);
 
-  return { keyState, keyError, canRestore, setup, restore, fresh, sendMessage, broadcastGroup, reset };
+  return { keyState, keyError, sendMessage, broadcastGroup, reset };
 }

@@ -24,8 +24,27 @@ const SECRET = process.env.SESSION_SECRET ?? crypto.createHash('sha256').update(
 /** People stay signed in; the window restarts each time they open the app. Suspending an account ends it at once. */
 const SESSION_MS = 90 * 24 * 60 * 60 * 1000;
 const ADMIN_SESSION_MS = 12 * 60 * 60 * 1000;
-/** Chats and files are deleted this many days after they were sent. */
+/** Messages that carry files are deleted this many days after they were sent. Text is kept. */
 const RETENTION_DAYS = 7;
+
+/* Keys are stored sealed so a person can read their history on any device they sign in to.
+   The database password is the same from every environment, unlike the connection string. */
+const KEY_SECRET = process.env.KEY_SECRET ?? /\/\/[^:/]+:(.*)@[^@]+$/.exec(DATABASE_URL)?.[1] ?? DATABASE_URL;
+const SEAL_KEY = crypto.createHash('sha256').update(`hyapp-key-seal|${KEY_SECRET}`).digest();
+
+function seal(value: unknown) {
+  const iv = crypto.randomBytes(12);
+  const c = crypto.createCipheriv('aes-256-gcm', SEAL_KEY, iv);
+  const ct = Buffer.concat([c.update(JSON.stringify(value), 'utf8'), c.final()]);
+  return { v: 2, iv: iv.toString('base64'), ct: ct.toString('base64'), tag: c.getAuthTag().toString('base64') };
+}
+
+function unseal(box: { v?: number; iv: string; ct: string; tag: string } | null): unknown {
+  if (box?.v !== 2) return null;
+  const d = crypto.createDecipheriv('aes-256-gcm', SEAL_KEY, Buffer.from(box.iv, 'base64'));
+  d.setAuthTag(Buffer.from(box.tag, 'base64'));
+  return JSON.parse(Buffer.concat([d.update(Buffer.from(box.ct, 'base64')), d.final()]).toString('utf8'));
+}
 
 /* ------------------------------ session tokens ----------------------------- */
 const b64 = (s: string) => Buffer.from(s).toString('base64url');
@@ -162,10 +181,10 @@ async function seedAdmin() {
 }
 
 
-/** Permanently delete expired messages (files travel inside messages, so they go too). */
+/** Permanently delete expired files. Text messages are kept. */
 async function purgeExpired() {
   const r = await pool.query(
-    `delete from hc_messages where kind='msg' and created_at < now() - interval '${RETENTION_DAYS} days'`,
+    `delete from hc_messages where kind='msg' and has_file and created_at < now() - interval '${RETENTION_DAYS} days'`,
   );
   if (r.rowCount) console.log(`Retention: deleted ${r.rowCount} expired message copies.`);
 }
@@ -386,42 +405,49 @@ app.put(
   }),
 );
 
-/** Register this device's public key (and optionally the passphrase-encrypted private-key backup). */
-app.put(
-  '/api/keys',
-  guard(async (req, res) => {
-    const { publicKey, backup, resetBackup } = req.body ?? {};
-    if (!isJwk(publicKey)) return res.status(400).json({ error: 'Invalid public key.' });
-    const pub = { kty: publicKey.kty, crv: publicKey.crv, x: publicKey.x, y: publicKey.y };
-    if (backup !== undefined && (typeof backup !== 'object' || backup === null)) {
-      return res.status(400).json({ error: 'Invalid backup.' });
-    }
-    await pool.query(
-      `update hc_accounts set public_key=$1,
-              key_backup = case when $4 then $2::jsonb else coalesce($2::jsonb, key_backup) end,
-              key_updated_at=now() where id=$3`,
-      [JSON.stringify(pub), backup ? JSON.stringify(backup) : null, req.auth!.id, resetBackup === true],
-    );
-    res.json({ ok: true });
-  }),
-);
-
-/** Replace only the backup (e.g. user sets a recovery passphrase later). */
-app.put(
-  '/api/keys/backup',
-  guard(async (req, res) => {
-    const { backup } = req.body ?? {};
-    if (!backup || typeof backup !== 'object') return res.status(400).json({ error: 'Invalid backup.' });
-    await pool.query('update hc_accounts set key_backup=$1 where id=$2', [JSON.stringify(backup), req.auth!.id]);
-    res.json({ ok: true });
-  }),
-);
-
 app.get(
   '/api/keys/me',
   guard(async (req, res) => {
     const r = await pool.query('select public_key, key_backup from hc_accounts where id=$1', [req.auth!.id]);
-    res.json({ publicKey: r.rows[0]?.public_key ?? null, backup: r.rows[0]?.key_backup ?? null });
+    res.json({ publicKey: r.rows[0]?.public_key ?? null, privateKey: unseal(r.rows[0]?.key_backup ?? null) });
+  }),
+);
+
+/** First device to arrive sets the account's key; every later device receives that same key. */
+app.put(
+  '/api/keys/identity',
+  guard(async (req, res) => {
+    const { publicKey, privateKey } = req.body ?? {};
+    if (!isJwk(publicKey) || !isJwk(privateKey) || typeof (privateKey as { d?: unknown }).d !== 'string' ||
+        privateKey.x !== publicKey.x || privateKey.y !== publicKey.y) {
+      return res.status(400).json({ error: 'Invalid key.' });
+    }
+    const pub = { kty: publicKey.kty, crv: publicKey.crv, x: publicKey.x, y: publicKey.y };
+    const priv = { ...pub, d: (privateKey as unknown as { d: string }).d };
+    await pool.query(
+      `update hc_accounts set public_key=$1, key_backup=$2, key_updated_at=now()
+        where id=$3 and (key_backup is null or key_backup->>'v' is distinct from '2')`,
+      [JSON.stringify(pub), JSON.stringify(seal(priv)), req.auth!.id],
+    );
+    const r = await pool.query('select public_key, key_backup from hc_accounts where id=$1', [req.auth!.id]);
+    res.json({ publicKey: r.rows[0].public_key, privateKey: unseal(r.rows[0].key_backup) });
+  }),
+);
+
+/** Re-encrypt one of my own copies under my current key (used once when an account's key changes). */
+app.put(
+  '/api/messages/:seq',
+  guard(async (req, res) => {
+    const { senderPub, ciphertext, iv } = req.body ?? {};
+    if (!isJwk(senderPub) || typeof ciphertext !== 'string' || typeof iv !== 'string') {
+      return res.status(400).json({ error: 'Invalid message.' });
+    }
+    const pub = { kty: senderPub.kty, crv: senderPub.crv, x: senderPub.x, y: senderPub.y };
+    await pool.query(
+      'update hc_messages set sender_pub=$1, ciphertext=$2, iv=$3 where seq=$4 and recipient_id=$5',
+      [JSON.stringify(pub), Buffer.from(ciphertext, 'base64'), Buffer.from(iv, 'base64'), Number(req.params.seq), req.auth!.id],
+    );
+    res.json({ ok: true });
   }),
 );
 
@@ -437,6 +463,7 @@ app.post(
     }
     const pub = { kty: senderPub.kty, crv: senderPub.crv, x: senderPub.x, y: senderPub.y };
     const me = req.auth!.id;
+    const hasFile = req.body?.hasFile === true;
     const isUuid = (v: unknown): v is string =>
       typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v);
     // People who cannot receive yet (no key). Recorded on my own copy.
@@ -473,7 +500,7 @@ app.post(
           throw new Error('bad-recipient');
         }
         await client.query(
-          'insert into hc_messages(sender_id,recipient_id,sender_pub,ciphertext,iv,kind,pending_for) values ($1,$2,$3,$4,$5,$6,$7::uuid[])',
+          'insert into hc_messages(sender_id,recipient_id,sender_pub,ciphertext,iv,kind,pending_for,has_file) values ($1,$2,$3,$4,$5,$6,$7::uuid[],$8)',
           [
             me,
             it.recipientId,
@@ -482,6 +509,7 @@ app.post(
             Buffer.from(it.iv, 'base64'),
             kind,
             it.recipientId === me && !fulfil ? pendingFor : [],
+            hasFile,
           ],
         );
       }
@@ -506,7 +534,7 @@ app.get(
       `select seq, sender_id, sender_pub, ciphertext, iv, created_at, pending_for
          from hc_messages
         where recipient_id=$1 and seq>$2
-          and (kind='group' or created_at > now() - interval '${RETENTION_DAYS} days')
+          and (kind='group' or not has_file or created_at > now() - interval '${RETENTION_DAYS} days')
         order by seq limit 300`,
       [req.auth!.id, after],
     );

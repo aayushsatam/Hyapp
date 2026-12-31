@@ -96,7 +96,7 @@ export const MobileChatList: React.FC<MobileChatListProps> = ({ mode, onOpenChat
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={mode === 'groups' ? 'Search groups...' : 'Search chats...'}
-            className="w-full pl-10 pr-4 py-2.5 rounded-full bg-white shadow-[0_6px_16px_-10px_rgba(3,60,75,0.5)] text-sm text-[var(--cf-text)] placeholder:text-[var(--cf-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--cf-primary)]/25"
+            className="w-full pl-10 pr-4 py-2 rounded-full bg-white shadow-[0_6px_16px_-10px_rgba(3,60,75,0.5)] text-sm text-[var(--cf-text)] placeholder:text-[var(--cf-text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--cf-primary)]/25"
           />
         </div>
       </div>
@@ -124,9 +124,9 @@ export const MobileChatList: React.FC<MobileChatListProps> = ({ mode, onOpenChat
                 ]
               : []),
           ]}
-          size="md"
+          size="sm"
           gap={6}
-          radius={18}
+          radius={15}
           swell={0.1}
           barge={3}
           shrink={0.03}
@@ -191,7 +191,7 @@ export const MobileChatList: React.FC<MobileChatListProps> = ({ mode, onOpenChat
               >
               <SwipeRow
                 label={conv.name}
-                height={72}
+                height={66}
                 radius={18}
                 actionWidth={76}
                 rowColor="var(--cf-slot)"
@@ -220,7 +220,7 @@ export const MobileChatList: React.FC<MobileChatListProps> = ({ mode, onOpenChat
                   style={conv.avatarStyle}
                   color={conv.avatarColor}
                   src={conv.avatarUrl}
-                  size={50}
+                  size={44}
                   rounded="full"
                   isOnline={peer?.isOnline}
                   showStatus={conv.type === 'direct'}
@@ -288,7 +288,7 @@ export const MobileChatList: React.FC<MobileChatListProps> = ({ mode, onOpenChat
             />
             <motion.div
               key="menu"
-              className="absolute right-4 bottom-[162px] z-40 w-[210px] p-2 rounded-[22px] bg-white/95 border border-white shadow-[0_22px_50px_-14px_rgba(5,70,85,0.5)] origin-bottom-right"
+              className="absolute right-4 bottom-[140px] z-40 w-[210px] p-2 rounded-[22px] bg-white/95 border border-white shadow-[0_22px_50px_-14px_rgba(5,70,85,0.5)] origin-bottom-right"
               initial={{ opacity: 0, scale: 0.85, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.9, y: 8 }}
@@ -323,11 +323,11 @@ export const MobileChatList: React.FC<MobileChatListProps> = ({ mode, onOpenChat
       <button
         type="button"
         onClick={() => setFabOpen((v) => !v)}
-        className="cf-btn-shimmer cf-scale-pop absolute right-4 bottom-[92px] z-40 w-14 h-14 rounded-[20px] bg-gradient-to-br from-[#067A8F] to-[#0AA3BE] text-white shadow-[0_12px_26px_-8px_rgba(3,60,75,0.75)] ring-2 ring-white/70 flex items-center justify-center"
+        className="cf-btn-shimmer cf-scale-pop absolute right-4 bottom-[84px] z-40 w-12 h-12 rounded-[17px] bg-gradient-to-br from-[#067A8F] to-[#0AA3BE] text-white shadow-[0_12px_26px_-8px_rgba(3,60,75,0.75)] ring-2 ring-white/70 flex items-center justify-center"
         aria-label="New chat or group"
         aria-expanded={fabOpen}
       >
-        <Plus className={`w-6 h-6 transition-transform duration-300 ${fabOpen ? 'rotate-45' : ''}`} />
+        <Plus className={`w-5 h-5 transition-transform duration-300 ${fabOpen ? 'rotate-45' : ''}`} />
       </button>
     </div>
   );

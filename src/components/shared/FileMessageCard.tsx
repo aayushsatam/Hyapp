@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Archive,
+  Clock,
   Download,
   FileSpreadsheet,
   FileText,
@@ -27,7 +28,24 @@ function triggerDownload(att: Attachment) {
   document.body.removeChild(link);
 }
 
-export const FileMessageCard: React.FC<FileMessageCardProps> = ({
+const KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** The file card plus how long the file will still be there. */
+export const FileMessageCard: React.FC<FileMessageCardProps> = (props) => {
+  const left = Date.parse(props.attachment.createdAt) + KEEP_MS - Date.now();
+  const days = Math.min(7, Math.ceil(left / (24 * 60 * 60 * 1000)));
+  return (
+    <div>
+      <FileCard {...props} />
+      <p className="flex items-center gap-1 mt-1 text-[10.5px] font-medium text-[var(--cf-text-muted)]">
+        <Clock className="w-3 h-3 shrink-0" />
+        {days <= 1 ? 'Deletes within a day' : `Deletes in ${days} days`}
+      </p>
+    </div>
+  );
+};
+
+const FileCard: React.FC<FileMessageCardProps> = ({
   attachment,
   onPreview,
   compact = false,

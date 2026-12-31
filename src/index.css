@@ -21,3 +21,8 @@
   }
   img { -webkit-user-drag: none; }
 }
+
+/* Phones: scale spacing and text down a touch so controls don't look blocky. */
+@media (pointer: coarse) and (max-width: 639px) {
+  html { font-size: 15px; }
+}

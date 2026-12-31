@@ -198,10 +198,6 @@ interface AppContextValue {
   secure: {
     keyState: KeyState;
     keyError: string;
-    canRestore: boolean;
-    setup: (passphrase: string | null) => Promise<void>;
-    restore: (passphrase: string) => Promise<boolean>;
-    fresh: (passphrase: string | null) => Promise<void>;
   };
 }
 
@@ -459,7 +455,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [secure, pushToast]
   );
 
-  // Chats and files expire 7 days after they were sent (the server deletes them too).
+  // Files expire 7 days after they were sent (the server deletes them too). Text stays.
   useEffect(() => {
     const prune = () => {
       const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
@@ -467,10 +463,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         let changed = false;
         const next: Record<string, Message[]> = {};
         for (const [id, list] of Object.entries(prev)) {
-          const kept = list.filter((m) => m.timestamp >= cutoff);
+          const expired = (m: Message) => m.attachments.length > 0 && m.timestamp < cutoff;
+          const kept = list.filter((m) => !expired(m));
           if (kept.length !== list.length) {
             changed = true;
-            list.filter((m) => m.timestamp < cutoff).forEach((m) =>
+            list.filter(expired).forEach((m) =>
               m.attachments.forEach((a) => a.url.startsWith('blob:') && URL.revokeObjectURL(a.url))
             );
           }
@@ -600,21 +597,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       const nowIso = new Date().toISOString();
       const msgId = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-      const msg: Message = {
-        id: msgId,
-        conversationId,
-        senderId: 'me',
-        text: trimmed,
-        timestamp: nowIso,
-        status: 'sent',
-        replyToId,
-        reactions: [],
-        attachments: attachments.map((a) => ({ ...a, conversationId, senderId: 'me' })),
-      };
+      const base = { conversationId, senderId: 'me', status: 'sent' as const, replyToId, reactions: [] };
+      // Files and text go as separate messages: the file expires, the words stay.
+      const outgoing: Message[] = [];
+      if (attachments.length) {
+        outgoing.push({
+          ...base,
+          id: attachments.length && trimmed ? `${msgId}-f` : msgId,
+          text: '',
+          timestamp: nowIso,
+          attachments: attachments.map((a) => ({ ...a, conversationId, senderId: 'me' })),
+        });
+      }
+      if (trimmed) {
+        const after = new Date(Date.parse(nowIso) + outgoing.length).toISOString();
+        outgoing.push({ ...base, id: msgId, text: trimmed, timestamp: after, attachments: [] });
+      }
 
       setMessagesByConv((prev) => ({
         ...prev,
-        [conversationId]: [...(prev[conversationId] ?? []), msg],
+        [conversationId]: [...(prev[conversationId] ?? []), ...outgoing],
       }));
       setConversations((prev) =>
         prev.map((c) =>
@@ -623,7 +625,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             : c
         )
       );
-      deliver(conv, msg);
+      outgoing.forEach((m) => deliver(conv, m));
     },
     [conversations, pushToast, deliver]
   );

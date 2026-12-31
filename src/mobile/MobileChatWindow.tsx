@@ -169,7 +169,7 @@ export const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
         <button
           type="button"
           onClick={onBack}
-          className="cf-press min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[var(--cf-text)]"
+          className="cf-press min-w-[40px] min-h-[40px] flex items-center justify-center rounded-full text-[var(--cf-text)]"
           aria-label="Back to chats"
         >
           <ArrowLeft className="w-5 h-5" />
@@ -185,7 +185,7 @@ export const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
             style={conv.avatarStyle}
             color={conv.avatarColor}
             src={conv.avatarUrl}
-            size={38}
+            size={34}
             rounded="full"
             isOnline={peer?.isOnline}
             showStatus={conv.type === 'direct'}
@@ -214,7 +214,7 @@ export const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
         <div className="flex justify-center">
           <span className="inline-flex items-center gap-1.5 text-[10.5px] text-center text-[var(--cf-text-muted)]">
             <Lock className="w-3 h-3 shrink-0 text-[var(--cf-primary)]" />
-            End-to-end encrypted · deleted after 7 days
+            Encrypted · files are deleted after 7 days
           </span>
         </div>
         {messages.map((msg, idx) => {
@@ -418,7 +418,7 @@ export const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
                   className="flex flex-col items-center gap-1.5 py-2 rounded-[16px] text-[12px] font-semibold text-[var(--cf-text)] active:bg-[var(--cf-lavender)]"
                 >
                   <span
-                    className="w-12 h-12 rounded-full flex items-center justify-center text-white shadow-[0_8px_16px_-8px_rgba(0,0,0,0.4)]"
+                    className="w-11 h-11 rounded-full flex items-center justify-center text-white shadow-[0_8px_16px_-8px_rgba(0,0,0,0.4)]"
                     style={{ background: `linear-gradient(135deg, ${from}, ${to})` }}
                   >
                     <Icon className="w-[22px] h-[22px]" />
@@ -453,7 +453,7 @@ export const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
               setShowEmoji(false);
             }}
             disabled={conv.isBlocked}
-            className="w-9 h-9 rounded-full bg-[var(--cf-primary)]/10 text-[var(--cf-primary)] flex items-center justify-center shrink-0 active:bg-[var(--cf-primary)] active:text-white transition-colors"
+            className="w-[34px] h-[34px] rounded-full bg-[var(--cf-primary)]/10 text-[var(--cf-primary)] flex items-center justify-center shrink-0 active:bg-[var(--cf-primary)] active:text-white transition-colors"
             aria-label="Attach file"
           >
             <Paperclip className="w-[17px] h-[17px]" />
@@ -473,7 +473,7 @@ export const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
               setShowEmoji((v) => !v);
               setShowAttach(false);
             }}
-            className="w-9 h-9 rounded-full text-[var(--cf-text-muted)] flex items-center justify-center shrink-0 active:bg-[var(--cf-primary)]/10"
+            className="w-[34px] h-[34px] rounded-full text-[var(--cf-text-muted)] flex items-center justify-center shrink-0 active:bg-[var(--cf-primary)]/10"
             aria-label="Toggle emoji picker"
           >
             <Smile className="w-5 h-5" />
@@ -481,8 +481,8 @@ export const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
           <FoldSend
             label="Send"
             width={84}
-            height={36}
-            radius={18}
+            height={34}
+            radius={17}
             background="linear-gradient(135deg, #067A8F 0%, #0BA9C4 55%, #18C8E0 100%)"
             color="#ffffff"
             successColor="#ffffff"

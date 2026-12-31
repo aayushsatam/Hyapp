@@ -50,7 +50,7 @@ export const MobileContactsView: React.FC<MobileContactsViewProps> = ({ onOpenCh
               <div
                 key={emp.id}
                 style={{ animationDelay: `${Math.min(idx * 35, 280)}ms` }}
-                className="cf-list-item flex flex-col items-center text-center px-3 pt-4 pb-3.5 rounded-[22px] bg-white border border-white shadow-[0_12px_28px_-12px_rgba(3,60,75,0.55)] min-w-0"
+                className="cf-list-item flex flex-col items-center text-center px-3 pt-3 pb-3 rounded-[20px] bg-white border border-white shadow-[0_12px_28px_-12px_rgba(3,60,75,0.55)] min-w-0"
               >
                 <button
                   type="button"
@@ -64,20 +64,20 @@ export const MobileContactsView: React.FC<MobileContactsViewProps> = ({ onOpenCh
                       style={emp.avatarStyle}
                       color={emp.avatarColor}
                       src={emp.avatarUrl}
-                      size={96}
+                      size={76}
                       rounded="full"
                       isOnline={emp.isOnline}
                       showStatus
                     />
                   </motion.div>
-                  <p className="mt-3 text-[14px] font-bold text-[var(--cf-text)] truncate w-full">{emp.name}</p>
+                  <p className="mt-2 text-[14px] font-bold text-[var(--cf-text)] truncate w-full">{emp.name}</p>
                   <p className="text-xs text-[#3F6670] truncate w-full">{emp.designation}</p>
                   <span className="mt-1 px-2 py-px rounded-full bg-[var(--cf-primary)]/10 text-[#05505F] text-xs font-bold max-w-full truncate">
                     {emp.department}
                   </span>
                 </button>
                 {emp.needsSetup ? (
-                  <span className="mt-2.5 w-full inline-flex items-center justify-center py-2.5 rounded-[14px] bg-amber-500/15 text-amber-700 text-xs font-bold">
+                  <span className="mt-2 w-full inline-flex items-center justify-center py-1.5 rounded-[12px] bg-amber-500/15 text-amber-700 text-xs font-bold">
                     Needs setup
                   </span>
                 ) : (
@@ -87,7 +87,7 @@ export const MobileContactsView: React.FC<MobileContactsViewProps> = ({ onOpenCh
                       const cid = startDirectChat(emp.id);
                       if (cid) onOpenChat(cid);
                     }}
-                    className="cf-press mt-2.5 w-full inline-flex items-center justify-center gap-1.5 py-2.5 rounded-[14px] bg-gradient-to-r from-[#067A8F] to-[#0AA3BE] text-white text-sm font-bold shadow-[var(--cf-shadow-btn)]"
+                    className="cf-press mt-2 w-full inline-flex items-center justify-center gap-1.5 py-1.5 rounded-[12px] bg-gradient-to-r from-[#067A8F] to-[#0AA3BE] text-white text-[13px] font-bold shadow-[var(--cf-shadow-btn)]"
                   >
                     <MessageCircle className="w-4 h-4" />
                     Message

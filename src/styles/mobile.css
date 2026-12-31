@@ -20,7 +20,7 @@
 }
 
 .cf-mobile-header {
-  min-height: 56px;
+  min-height: 50px;
   background: var(--cf-surface-glass-strong);
   backdrop-filter: blur(22px) saturate(150%);
   -webkit-backdrop-filter: blur(22px) saturate(150%);
@@ -30,8 +30,8 @@
 .cf-mobile-bottom-nav {
   /* Floating liquid-glass dock */
   position: relative;
-  border-radius: 30px;
-  padding: 6px;
+  border-radius: 27px;
+  padding: 5px;
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(236, 251, 252, 0.85));
   backdrop-filter: blur(18px) saturate(190%) brightness(1.04);
   -webkit-backdrop-filter: blur(18px) saturate(190%) brightness(1.04);

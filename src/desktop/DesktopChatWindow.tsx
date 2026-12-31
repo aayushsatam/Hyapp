@@ -326,7 +326,7 @@ export const DesktopChatWindow: React.FC<DesktopChatWindowProps> = ({
         <div className="flex justify-center mb-2">
           <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--cf-text-muted)]">
             <Lock className="w-3 h-3 text-[var(--cf-primary)]" />
-            End-to-end encrypted · messages and files are deleted after 7 days
+            Encrypted · files are deleted after 7 days
           </span>
         </div>
 
