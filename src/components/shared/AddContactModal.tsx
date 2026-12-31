@@ -1,3 +1,4 @@
+import { canAutoFocus } from '../../utils/canAutoFocus';
 import React, { useState } from 'react';
 import { UserPlus, X } from 'lucide-react';
 import { AVATAR_PRESETS, DEPARTMENTS } from '../../data/mockData';
@@ -127,7 +128,7 @@ export const AddContactModal: React.FC = () => {
             <input
               id="contact-name"
               type="text"
-              autoFocus
+              autoFocus={canAutoFocus()}
               value={name}
               onChange={(e) => {
                 setName(e.target.value);

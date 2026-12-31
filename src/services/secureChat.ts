@@ -108,14 +108,7 @@ export async function bootstrap(accountId: string): Promise<KeyState> {
     await adopt(accountId, server.privateKey, local);
     return 'ready';
   }
-  // Accounts from before this change get their key replaced once, by the deployed site only:
-  // a development copy shares the database and must not change what the live site relies on.
-  if (server.publicKey && !import.meta.env.PROD) {
-    if (!local || !samePub(local.pub, server.publicKey)) throw new Error('Open the live site once to update this account.');
-    me = { id: accountId, priv: local.priv, pub: local.pub };
-    shared.clear();
-    return 'ready';
-  }
+  // No saved key yet (new account, or one from before keys were saved): make one and save it.
   const { privJwk, pubJwk } = await generateIdentity();
   const saved = await api<ServerKeys>('/api/keys/identity', { method: 'PUT', body: { publicKey: pubJwk, privateKey: privJwk } });
   await adopt(accountId, saved.privateKey!, local);

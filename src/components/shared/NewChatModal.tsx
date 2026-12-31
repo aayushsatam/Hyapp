@@ -1,3 +1,4 @@
+import { canAutoFocus } from '../../utils/canAutoFocus';
 import React, { useMemo, useState } from 'react';
 import { MessageCircle, Search, Users, X } from 'lucide-react';
 import { useApp } from '../../store/AppContext';
@@ -55,7 +56,7 @@ export const NewChatModal: React.FC = () => {
             <Search className="w-4 h-4 text-[var(--cf-primary)] absolute left-4 top-1/2 -translate-y-1/2" />
             <input
               type="text"
-              autoFocus
+              autoFocus={canAutoFocus()}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search"

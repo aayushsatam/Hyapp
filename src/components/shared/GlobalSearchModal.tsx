@@ -1,3 +1,4 @@
+import { canAutoFocus } from '../../utils/canAutoFocus';
 import React, { useMemo, useState } from 'react';
 import { FileText, MessageSquare, Search, Users, X } from 'lucide-react';
 import { useApp } from '../../store/AppContext';
@@ -87,7 +88,7 @@ export const GlobalSearchModal: React.FC = () => {
           <Search className="w-5 h-5 text-[var(--cf-primary)] shrink-0" />
           <input
             type="text"
-            autoFocus
+            autoFocus={canAutoFocus()}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search employees, chats, groups, messages, or files..."

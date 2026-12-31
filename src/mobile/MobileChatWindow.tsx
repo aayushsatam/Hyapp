@@ -129,6 +129,14 @@ export const MobileChatWindow: React.FC<MobileChatWindowProps> = ({
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length, isTyping]);
 
+  // Keep the newest message in view when the keyboard opens.
+  useEffect(() => {
+    const view = window.visualViewport;
+    const toEnd = () => window.setTimeout(() => endRef.current?.scrollIntoView({ block: 'end' }), 60);
+    view?.addEventListener('resize', toEnd);
+    return () => view?.removeEventListener('resize', toEnd);
+  }, []);
+
   if (!conv) return null;
 
   const wallpaperClass = 'cf-wallpaper-default';

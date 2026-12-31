@@ -1,3 +1,4 @@
+import { canAutoFocus } from '../utils/canAutoFocus';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useOutsideClose } from '../hooks/useOutsideClose';
@@ -296,7 +297,7 @@ export const DesktopChatWindow: React.FC<DesktopChatWindowProps> = ({
           <Search className="w-4 h-4 text-[var(--cf-primary)]" />
           <input
             type="text"
-            autoFocus
+            autoFocus={canAutoFocus()}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search messages or files in this conversation..."

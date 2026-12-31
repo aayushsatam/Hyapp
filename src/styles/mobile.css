@@ -2,7 +2,7 @@
 .cf-mobile-shell {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  height: var(--app-h, 100dvh);
   width: 100%;
   overflow: hidden;
   padding-top: env(safe-area-inset-top, 0px);

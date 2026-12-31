@@ -26,3 +26,29 @@
 @media (pointer: coarse) and (max-width: 639px) {
   html { font-size: 15px; }
 }
+
+/* Phones have no background blur (see above), so see-through panels must be near solid to be readable. */
+@media (pointer: coarse) {
+  :root {
+    --cf-surface: rgba(255, 255, 255, 0.98);
+    --cf-surface-glass: rgba(255, 255, 255, 0.97);
+    --cf-surface-glass-strong: #ffffff;
+    --cf-surface-glass-soft: rgba(255, 255, 255, 0.96);
+    --cf-lavender: #D9F2F6;
+    --cf-text-muted: #2E5764;
+    --cf-border: rgba(6, 98, 116, 0.18);
+  }
+  .cf-glass-strong { box-shadow: 0 24px 60px -20px rgba(3, 60, 75, 0.55); }
+  .cf-mobile-shell .cf-mobile-bottom-nav,
+  .cf-mobile-bottom-nav {
+    background: #ffffff;
+  }
+}
+
+@media (pointer: coarse) {
+  /* Fields inside pop-ups need an edge of their own on a solid white panel. */
+  .fixed .cf-glass-strong input:not([type='file']) {
+    background-color: #eef7f9;
+    border-color: rgba(6, 98, 116, 0.22);
+  }
+}

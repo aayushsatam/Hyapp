@@ -1,3 +1,4 @@
+import { canAutoFocus } from '../../utils/canAutoFocus';
 import { avatarUrlFor } from '../../data/avatarPresets';
 import React, { useEffect, useRef, useState } from 'react';
 import {
@@ -342,7 +343,7 @@ export const AuthFlow: React.FC = () => {
   );
 
   return (
-    <div className="h-[100dvh] lg:h-auto lg:min-h-screen relative overflow-hidden bg-[var(--cf-bg)] flex items-center justify-center lg:p-8">
+    <div className="h-[var(--app-h,100dvh)] lg:h-auto lg:min-h-screen relative overflow-hidden bg-[var(--cf-bg)] flex items-center justify-center lg:p-8">
       <div className="relative z-10 w-full max-w-5xl h-full rounded-none lg:rounded-[32px] cf-glass-strong overflow-hidden grid grid-cols-1 grid-rows-[minmax(0,1fr)] lg:grid-cols-12 items-stretch lg:h-[590px] lg:max-h-[calc(100vh-48px)] lg:grid-rows-1 cf-scale-pop">
         {/* Left visual panel: artwork covers the whole panel edge to edge */}
         <div className="hidden lg:block lg:col-span-5 relative overflow-hidden min-h-0">
@@ -358,13 +359,13 @@ export const AuthFlow: React.FC = () => {
         </div>
 
         {/* Right interactive auth card */}
-        <div className="lg:col-span-7 px-6 sm:px-10 pt-[max(env(safe-area-inset-top,0px),20px)] pb-[max(env(safe-area-inset-bottom,0px),20px)] lg:px-12 lg:py-10 flex flex-col min-h-0 overflow-x-hidden overflow-y-auto cf-scroll">
-          <div className="lg:hidden mb-6">
+        <div className="lg:col-span-7 px-6 sm:px-10 pt-[max(env(safe-area-inset-top,0px),20px)] pb-[max(env(safe-area-inset-bottom,0px),24px)] lg:px-12 lg:py-10 flex flex-col min-h-0 overflow-x-hidden overflow-y-auto cf-scroll">
+          <div className="lg:hidden mb-4 shrink-0">
             <BrandLogo size="md" />
           </div>
 
           {/* Step progress */}
-          <div className="max-w-md mx-auto w-full mb-7 flex items-center gap-2" aria-hidden="true">
+          <div className="max-w-md mx-auto w-full mb-4 lg:mb-7 flex shrink-0 items-center gap-2" aria-hidden="true">
             {STEP_ORDER.map((st, idx) => (
               <div key={st} className="relative h-1 flex-1 rounded-full bg-[var(--cf-text)]/10 overflow-hidden">
                 <motion.div
@@ -377,7 +378,18 @@ export const AuthFlow: React.FC = () => {
             ))}
           </div>
 
-          <div className="flex-1 flex flex-col relative">
+          {/* Phones: the artwork sits above every step at the same size; it only shrinks if a form needs the room. */}
+          <div className="lg:hidden h-[32dvh] shrink min-h-0 relative -mx-6 sm:-mx-10 -mt-3 mb-3" aria-hidden="true">
+            <span className="absolute inset-x-8 inset-y-4 rounded-full bg-[radial-gradient(closest-side,rgba(24,200,224,0.28),transparent)]" />
+            <img
+              src="/login-crew.webp"
+              alt=""
+              draggable={false}
+              className="absolute inset-0 w-full h-full object-contain object-bottom [mask-image:linear-gradient(to_bottom,black_80%,transparent)]"
+            />
+          </div>
+
+          <div className="grow shrink-0 lg:shrink lg:basis-0 flex flex-col relative">
             <AnimatePresence mode="wait" initial={false} custom={direction}>
               <motion.div
                 key={step}
@@ -389,7 +401,7 @@ export const AuthFlow: React.FC = () => {
                 className="flex-1 flex flex-col"
               >
           {step === 'welcome' && (
-            <div key="welcome" className="flex-1 flex flex-col justify-between gap-6 lg:gap-10 max-w-md mx-auto w-full">
+            <div key="welcome" className="flex-1 flex flex-col justify-start lg:justify-between gap-4 lg:gap-10 max-w-md mx-auto w-full">
               <div>
                 <h1 className="font-display text-4xl sm:text-[50px] leading-[1.04] font-extrabold tracking-tight text-[var(--cf-text)]">
                   Your workplace.
@@ -398,7 +410,7 @@ export const AuthFlow: React.FC = () => {
                     Connected.
                   </span>
                 </h1>
-                <p className="mt-5 text-[15px] leading-relaxed text-[var(--cf-text-muted)]">
+                <p className="mt-3 lg:mt-5 text-[15px] leading-relaxed text-[var(--cf-text-muted)]">
                   Messaging, groups and files in one calm workspace.
                 </p>
               </div>
@@ -409,7 +421,7 @@ export const AuthFlow: React.FC = () => {
                   { icon: Users, label: 'Team Groups', note: 'By department' },
                   { icon: Paperclip, label: 'File Sharing', note: 'Docs & media' },
                 ].map(({ icon: Icon, label, note }) => (
-                  <li key={label} className="flex items-center gap-4 py-4">
+                  <li key={label} className="flex items-center gap-4 py-2.5 lg:py-4">
                     <Icon className="w-[18px] h-[18px] text-[var(--cf-primary)] shrink-0" strokeWidth={2} />
                     <span className="text-sm font-semibold text-[var(--cf-text)]">{label}</span>
                     <span className="ml-auto text-sm text-[var(--cf-text-muted)]">{note}</span>
@@ -483,7 +495,7 @@ export const AuthFlow: React.FC = () => {
                         <p className="mt-2 text-sm text-[var(--cf-text-muted)]">Choose how you want to continue.</p>
                       </motion.div>
 
-                      <div className="relative mt-7 flex-1 max-h-[250px]">
+                      <div className="relative mt-4 lg:mt-7 h-[150px] lg:h-auto lg:flex-1 lg:max-h-[250px]">
                         <div className="grid grid-cols-2 gap-3.5 h-full">
                           {CHOICES.map((c, i) => (
                             <motion.button
@@ -513,7 +525,7 @@ export const AuthFlow: React.FC = () => {
                               }
                               whileHover={merging ? undefined : { y: -4 }}
                               whileTap={merging ? undefined : { scale: 0.97 }}
-                              className="group relative overflow-hidden text-left p-5 flex flex-col justify-between bg-white/65 dark:bg-white/10 border border-white/80 dark:border-white/10 shadow-[var(--cf-shadow-soft)] hover:border-[var(--cf-primary)]/50 transition-colors will-change-transform"
+                              className="group relative overflow-hidden text-left p-5 flex flex-col justify-between bg-white/65 dark:bg-white/10 border border-white/80 dark:border-white/10 shadow-[var(--cf-shadow-soft)] hover:border-[var(--cf-primary)]/50 max-lg:border-[var(--cf-primary)]/35 transition-colors will-change-transform"
                               style={{ borderRadius: 24 }}
                             >
                               <span className="pointer-events-none absolute -bottom-10 -right-10 w-32 h-32 rounded-full bg-[var(--cf-primary)]/15 blur-2xl group-hover:bg-[var(--cf-primary)]/30 transition-colors" />
@@ -555,7 +567,7 @@ export const AuthFlow: React.FC = () => {
                   )}
 
                   {stage === 'signin' && (
-                    <motion.div key="signin-wrap" variants={scatterContainer} initial="enter" animate="center" exit="exit" className="flex-1 flex flex-col justify-center pb-6">
+                    <motion.div key="signin-wrap" variants={scatterContainer} initial="enter" animate="center" exit="exit" className="flex-1 flex flex-col lg:justify-center lg:pb-6">
                       <Scatter dy={170} dx={-40}>
                         <h2 className="font-display text-[34px] leading-tight font-extrabold tracking-tight text-[var(--cf-text)]">
                           Welcome back
@@ -566,7 +578,7 @@ export const AuthFlow: React.FC = () => {
                           Enter the mobile number registered with your workspace.
                         </p>
                       </Scatter>
-                      <div className="flex flex-col mt-9">
+                      <div className="flex flex-col mt-5 lg:mt-9">
                     <motion.form
                       key="signin"
                                             onSubmit={handleSignIn}
@@ -581,7 +593,7 @@ export const AuthFlow: React.FC = () => {
                             id="auth-phone"
                             type="tel"
                             inputMode="numeric"
-                            autoFocus
+                            autoFocus={canAutoFocus()}
                             value={phoneInput}
                             onChange={(e) => {
                               setPhoneInput(e.target.value);
@@ -670,14 +682,14 @@ export const AuthFlow: React.FC = () => {
                               Tell us who you are. We will create your login after review.
                             </p>
                           </Scatter>
-                          <div className="flex-1 flex flex-col mt-5">
+                          <div className="lg:flex-1 flex flex-col mt-3 lg:mt-5">
                     <motion.form
                       key="signup"
                                             onSubmit={handleSignUp}
                       noValidate
-                      className="flex flex-col h-full"
+                      className="flex flex-col lg:h-full"
                     >
-                      <div className="space-y-3.5">
+                      <div className="space-y-2.5 lg:space-y-3.5">
                         <Scatter dy={150} dx={40}>
                           <FieldLabel htmlFor="su-name">Full name</FieldLabel>
                           <div className={fieldShell}>
@@ -734,7 +746,7 @@ export const AuthFlow: React.FC = () => {
                         </Scatter>
                         {signupError && <ErrorText>{signupError}</ErrorText>}
                       </div>
-                      <Scatter dy={-170} dx={30} className="mt-auto pt-5">
+                      <Scatter dy={-170} dx={30} className="lg:mt-auto pt-3 lg:pt-5">
                         <GradientButton type="submit" disabled={isSubmitting}>
                           {isSubmitting ? (
                             <>
@@ -770,7 +782,7 @@ export const AuthFlow: React.FC = () => {
                 Change number
               </button>
 
-              <div className="flex-1 flex flex-col justify-center pb-6">
+              <div className="flex-1 flex flex-col pt-3 lg:pt-0 lg:justify-center lg:pb-6">
                 <h2 className="text-center font-display text-[34px] leading-tight font-extrabold tracking-tight text-[var(--cf-text)]">
                   Enter your access key
                 </h2>
@@ -786,7 +798,7 @@ export const AuthFlow: React.FC = () => {
                     length={ACCESS_KEY_LENGTH}
                     status={keyStatus}
                     mask={!showKey}
-                    autoFocus
+                    autoFocus={canAutoFocus()}
                     className="cf-neon-code"
                     ariaLabel="Six-digit access key"
                     onChange={handleKeyChange}

@@ -10,6 +10,7 @@ import { NewGroupModal } from './components/shared/NewGroupModal';
 import { ToastContainer } from './components/shared/ToastContainer';
 
 import { useDeviceType } from './hooks/useDeviceType';
+import { useKeyboardViewport } from './hooks/useKeyboardViewport';
 
 
 
@@ -26,6 +27,7 @@ const AuthFlow = lazy(() => import('./pages/auth/AuthFlow').then((m) => ({ defau
 const AppShell: React.FC = () => {
   const { auth } = useApp();
   const deviceType = useDeviceType();
+  useKeyboardViewport();
 
   return (
     <>
