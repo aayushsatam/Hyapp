@@ -2,6 +2,7 @@ import 'dotenv/config';
 import crypto from 'node:crypto';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import pg from 'pg';
+import { createPush } from './push.js';
 
 const PORT = Number(process.env.API_PORT ?? 4000);
 const DATABASE_URL = process.env.DATABASE_URL;
@@ -45,6 +46,8 @@ function unseal(box: { v?: number; iv: string; ct: string; tag: string } | null)
   d.setAuthTag(Buffer.from(box.tag, 'base64'));
   return JSON.parse(Buffer.concat([d.update(Buffer.from(box.ct, 'base64')), d.final()]).toString('utf8'));
 }
+
+const push = createPush(pool, KEY_SECRET);
 
 /* ------------------------------ session tokens ----------------------------- */
 const b64 = (s: string) => Buffer.from(s).toString('base64url');
@@ -521,6 +524,51 @@ app.post(
     } finally {
       client.release();
     }
+    // Awaited because serverless functions stop as soon as they have answered.
+    await push.notify({
+      kind: kind === 'group' ? 'group' : req.body?.inGroup === true ? 'group-msg' : 'msg',
+      senderId: me,
+      recipientIds: (items as Array<{ recipientId: string }>).map((i) => i.recipientId).filter((x) => x !== me),
+    });
+    res.json({ ok: true });
+  }),
+);
+
+/* ------------------------------- notifications ----------------------------- */
+app.get('/api/push/key', guard(async (_req, res) => res.json({ publicKey: push.publicKey })));
+
+/** This browser or phone wants alerts for the signed-in account. */
+app.put(
+  '/api/push',
+  guard(async (req, res) => {
+    const { token, kind, keys, prefs } = req.body ?? {};
+    const web = kind === 'web';
+    if (typeof token !== 'string' || token.length < 20 || token.length > 1000 || (!web && kind !== 'fcm') ||
+        (web && (!token.startsWith('https://') || typeof keys?.p256dh !== 'string' || typeof keys?.auth !== 'string'))) {
+      return res.status(400).json({ error: 'Invalid subscription.' });
+    }
+    const data = {
+      keys: web ? { p256dh: keys.p256dh, auth: keys.auth } : undefined,
+      prefs: {
+        messages: prefs?.messages !== false,
+        groups: prefs?.groups !== false,
+        sound: prefs?.sound !== false,
+        muted: Array.isArray(prefs?.muted) ? prefs.muted.filter((x: unknown) => typeof x === 'string').slice(0, 200) : [],
+      },
+    };
+    await pool.query(
+      `insert into hc_push_tokens(token,account_id,kind,data) values ($1,$2,$3,$4)
+       on conflict (token) do update set account_id=$2, kind=$3, data=$4, updated_at=now()`,
+      [token, req.auth!.id, kind, JSON.stringify(data)],
+    );
+    res.json({ ok: true });
+  }),
+);
+
+app.delete(
+  '/api/push',
+  guard(async (req, res) => {
+    await pool.query('delete from hc_push_tokens where token=$1 and account_id=$2', [String(req.body?.token ?? ''), req.auth!.id]);
     res.json({ ok: true });
   }),
 );

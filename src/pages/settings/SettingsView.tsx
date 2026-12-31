@@ -3,6 +3,7 @@ import { AVATAR_PRESETS } from '../../data/avatarPresets';
 import { api } from '../../services/api';
 import React, { useRef, useState } from 'react';
 import { useBackLayer } from '../../hooks/useBackLayer';
+import { alertState, enableAlerts, type AlertState } from '../../services/notifications';
 import {
   Bell,
   BellRing,
@@ -34,6 +35,13 @@ import { myFingerprint } from '../../services/secureChat';
 import { useApp } from '../../store/AppContext';
 
 type SettingsTab = 'account' | 'privacy' | 'notifications' | 'security';
+
+const ALERT_TEXT: Record<AlertState, string> = {
+  on: 'Notifications are on',
+  ask: 'Notifications are off',
+  blocked: 'Blocked. Allow them in this device or browser’s settings.',
+  unsupported: 'Not available on this device yet',
+};
 
 const TABS: Array<{ id: SettingsTab; label: string; icon: React.ElementType; desc: string }> = [
   { id: 'account', label: 'Account', icon: User, desc: 'Profile, department and avatar' },
@@ -235,6 +243,10 @@ export const SettingsView: React.FC<{ compact?: boolean }> = ({ compact = false 
   };
 
   const notif = settings.notifications;
+  const [alerts, setAlerts] = useState<AlertState>('unsupported');
+  React.useEffect(() => {
+    if (activeTab === 'notifications') void alertState().then(setAlerts);
+  }, [activeTab]);
 
   const mobileList = compact && !mobileOpen && auth.user && (
     <div className="h-full overflow-y-auto cf-scroll p-4 pb-28 cf-fade-in">
@@ -538,6 +550,17 @@ export const SettingsView: React.FC<{ compact?: boolean }> = ({ compact = false 
 
             {activeTab === 'notifications' && (
               <Card title="Alerts">
+                <Row icon={BellRing} title="This device" desc={ALERT_TEXT[alerts]}>
+                  {alerts === 'ask' && (
+                    <button
+                      type="button"
+                      onClick={() => void enableAlerts({ ...notif, muted: [] }, true).then(setAlerts).catch(() => undefined)}
+                      className="px-4 py-2 rounded-full bg-[var(--cf-lavender)] text-[var(--cf-primary)] text-xs font-bold whitespace-nowrap"
+                    >
+                      Turn on
+                    </button>
+                  )}
+                </Row>
                 <Row icon={MessageSquare} title="Direct messages" desc="Notify on new 1:1 messages">
                   <ToggleSwitch
                     label="Toggle direct message notifications"

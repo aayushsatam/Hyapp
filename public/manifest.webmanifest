@@ -1,0 +1,9 @@
+{
+  "name": "HyApp",
+  "short_name": "HyApp",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#E6FBF6",
+  "theme_color": "#E6FBF6",
+  "icons": [{ "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }]
+}

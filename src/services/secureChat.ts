@@ -173,6 +173,8 @@ const sharedKey = (peerId: string, peerPub: PublicJwk) => {
 
 const hasFile = (p: Payload) => p.t === 'msg' && !!p.att?.length;
 
+const inGroup = (p: Payload) => p.t === 'msg' && !!p.g;
+
 /** Encrypt once per recipient (+ a copy for myself) and upload. */
 export async function sendPayload(
   recipients: Recipient[],
@@ -189,7 +191,7 @@ export async function sendPayload(
       return { recipientId: r.id, ...e };
     }),
   );
-  await api('/api/messages', { body: { senderPub: me.pub, kind: payload.t === 'group' ? 'group' : 'msg', items, pendingFor, hasFile: hasFile(payload) } });
+  await api('/api/messages', { body: { senderPub: me.pub, kind: payload.t === 'group' ? 'group' : 'msg', items, pendingFor, hasFile: hasFile(payload), inGroup: inGroup(payload) } });
 }
 
 export interface InboxRow {
@@ -214,6 +216,7 @@ export async function deliverLater(seq: number, recipient: Recipient, payload: P
       kind: payload.t === 'group' ? 'group' : 'msg',
       items: [{ recipientId: recipient.id, ...e }],
       hasFile: hasFile(payload),
+      inGroup: inGroup(payload),
       fulfil: { seq, recipientId: recipient.id },
     },
   });

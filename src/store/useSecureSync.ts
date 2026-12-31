@@ -13,6 +13,7 @@ import {
   sendPayload,
   wireToAttachments,
 } from '../services/secureChat';
+import { POLL_NOW } from '../services/notifications';
 import type { Conversation, Employee, Message } from '../types';
 
 interface Params {
@@ -174,6 +175,9 @@ export function useSecureSync(p: Params) {
     let stop = false;
     let timer = 0;
     let initial = cursor.current === 0;
+    // How far this device had got last time, so messages that arrived while closed count as unread.
+    const seenKey = `hyapp.read-up-to.${accountId}`;
+    const readUpTo = Number(localStorage.getItem(seenKey)) || 0;
 
     const process = async (rows: InboxRow[]) => {
       const { employees, conversations, activeConversationId, setConversations, setMessagesByConv, pushToast, refreshDirectory } =
@@ -356,9 +360,10 @@ export function useSecureSync(p: Params) {
           lastMessageId: body.mid,
           ...(!mine && !initial ? { isArchived: false } : {}),
         });
-        if (!mine && !initial && convId !== activeConversationId) {
+        const arrived = !initial || (readUpTo > 0 && row.seq > readUpTo);
+        if (!mine && arrived && convId !== activeConversationId) {
           unread.set(convId, (unread.get(convId) ?? 0) + 1);
-          if (!target?.isMuted) {
+          if (!initial && !target?.isMuted) {
             pushToast(`${nameOf(row.senderId)}: ${body.text ? body.text.slice(0, 70) : 'Sent a file'}`, 'info');
           }
         }
@@ -391,6 +396,7 @@ export function useSecureSync(p: Params) {
         });
       }
       cursor.current = advanced;
+      if (advanced > (Number(localStorage.getItem(seenKey)) || 0)) localStorage.setItem(seenKey, String(advanced));
     };
 
     /** Deliver queued messages to people who have created their key since. */
@@ -441,8 +447,11 @@ export function useSecureSync(p: Params) {
       }
     };
     document.addEventListener('visibilitychange', onVisible);
+    // A push arrived: fetch now.
+    window.addEventListener(POLL_NOW, onVisible);
 
     return () => {
+      window.removeEventListener(POLL_NOW, onVisible);
       document.removeEventListener('visibilitychange', onVisible);
       stop = true;
       window.clearTimeout(timer);

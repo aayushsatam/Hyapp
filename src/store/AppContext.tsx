@@ -35,6 +35,8 @@ import type {
   UserProfile,
 } from '../types';
 import { toggleReaction } from '../utils/chatLogic';
+import { disableAlerts, enableAlerts } from '../services/notifications';
+import { clearTray, showUnread } from '../services/badge';
 
 const LEGACY_KEYS = [
   'chatflow.auth.v1',
@@ -261,6 +263,32 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => document.removeEventListener('visibilitychange', renew);
   }, [auth.isAuthenticated, auth.user?.isAdmin]);
 
+  // A dot on the app icon while something is unread.
+  const unreadTotal = auth.isAuthenticated ? conversations.reduce((n, c) => n + (c.isMuted ? 0 : c.unreadCount), 0) : 0;
+  useEffect(() => showUnread(unreadTotal), [unreadTotal]);
+  useEffect(() => {
+    const onVisible = () => !document.hidden && clearTray();
+    onVisible();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
+
+  // Alerts for new messages. Permission is asked on the first tap after signing in.
+  const mutedIds = conversations
+    .filter((c) => c.type === 'direct' && c.isMuted)
+    .map((c) => c.participantIds.find((id) => id !== 'me') ?? '')
+    .join(',');
+  const { messages: alertMessages, groups: alertGroups, sound: alertSound } = settings.notifications;
+  useEffect(() => {
+    if (!auth.isAuthenticated || auth.user?.isAdmin) return undefined;
+    const prefs = { messages: alertMessages, groups: alertGroups, sound: alertSound, muted: mutedIds ? mutedIds.split(',') : [] };
+    const run = (prompt: boolean) => void enableAlerts(prefs, prompt).catch(() => undefined);
+    run(false);
+    const onTap = () => run(true);
+    window.addEventListener('click', onTap, { once: true });
+    return () => window.removeEventListener('click', onTap);
+  }, [auth.isAuthenticated, auth.user?.isAdmin, alertMessages, alertGroups, alertSound, mutedIds]);
+
   // Contacts are read live from the database and kept in sync while the app is open.
   useEffect(() => {
     if (!auth.isAuthenticated || auth.user?.isAdmin) return undefined;
@@ -482,6 +510,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const logout = useCallback(() => {
     void mockAuthService.logout();
+    void disableAlerts(); // reads the session token before it is cleared below
     tokenStore.clear();
     secure.reset();
     setConversations([]);
